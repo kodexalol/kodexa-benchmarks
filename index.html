@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Kodexa Benchmarks - 18 AI models evaluated across 21 Luau coding tasks." />
+  <title>Kodexa &bull; Benchmarks</title>
+  <link rel="icon" type="image/png" href="KodexaLogo.png" />
+
+  <!-- Typography: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Floating Minimal Topbar -->
+  <div class="floating-nav-wrapper">
+    <header class="floating-top-nav" id="top-nav">
+      
+      <!-- Brand Logo -->
+      <div class="nav-left">
+        <div class="brand-logo" onclick="switchView('overview')">
+          <img src="KodexaLogo.png" alt="Kodexa" class="kodexa-brand-logo-img" />
+          <span class="brand-name">kodexa</span>
+          <span class="brand-badge-tag">BENCHMARKS</span>
+        </div>
+      </div>
+
+      <!-- Center Tabs -->
+      <nav class="nav-pill-group" role="tablist" aria-label="Navigation">
+        <button class="nav-pill-item active" id="tab-btn-overview" role="tab" aria-selected="true" onclick="switchView('overview')">
+          Overview
+        </button>
+        <button class="nav-pill-item" id="tab-btn-leaderboard" role="tab" aria-selected="false" onclick="switchView('leaderboard')">
+          Leaderboard
+        </button>
+        <button class="nav-pill-item" id="tab-btn-compare" role="tab" aria-selected="false" onclick="switchView('compare')">
+          Compare
+        </button>
+        <button class="nav-pill-item" id="tab-btn-calculator" role="tab" aria-selected="false" onclick="switchView('calculator')">
+          Cost Calculator
+        </button>
+        <button class="nav-pill-item" id="tab-btn-suggestions" role="tab" aria-selected="false" onclick="switchView('suggestions')">
+          Suggestions
+        </button>
+        <button class="nav-pill-item" id="tab-btn-about" role="tab" aria-selected="false" onclick="switchView('about')">
+          About
+        </button>
+      </nav>
+
+      <!-- Right Controls -->
+      <div class="nav-right">
+        <button class="btn-dark-pill" id="export-json-btn" onclick="exportDataJSON()" title="Export JSON dataset">
+          Export JSON
+        </button>
+      </div>
+
+    </header>
+  </div>
+
+  <!-- Main Layout -->
+  <main class="app-main-layout">
+    
+    <!-- ========================================================================= -->
+    <!-- VIEW 1: OVERVIEW & CHARTS -->
+    <!-- ========================================================================= -->
+    <section id="view-overview" class="view-panel active" role="tabpanel">
+      
+      <!-- Clean Minimal Header / Hero -->
+      <header class="clean-hero">
+        <h1 class="hero-title">Kodexa Luau Benchmarks</h1>
+        <p class="hero-desc">
+          Comparing 18 AI models across 21 Luau coding tasks on accuracy, cost, and speed.
+        </p>
+
+        <!-- Concise Stat Bar -->
+        <div class="stats-row">
+          <div class="stat-box">
+            <span class="stat-lbl">Models</span>
+            <span class="stat-num">18</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-lbl">Top Score</span>
+            <span class="stat-num text-emerald">99.1%</span>
+            <span class="stat-sub">Cursor Grok 4.6</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-lbl">Speed Leader</span>
+            <span class="stat-num" style="color: #10B981;">96.9% @ 02:04</span>
+            <span class="stat-sub">mimo-v2.5-pro (#3)</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-lbl">Fastest</span>
+            <span class="stat-num">01:57</span>
+            <span class="stat-sub">gpt-oss-20b</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-lbl">Lowest Cost</span>
+            <span class="stat-num">$0.006</span>
+            <span class="stat-sub">gpt-oss-20b</span>
+          </div>
+        </div>
+
+        <!-- Benchmark Disclaimer Note -->
+        <div class="disclaimer-strip">
+          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span><strong>Note:</strong> These results are based on our proprietary benchmark suite, which is actively evolving with more difficult, real-world Luau engineering tasks and improved scoring reliability. Actual performance may vary depending on your specific codebase, prompts, and runtime environment.</span>
+        </div>
+      </header>
+
+      <!-- Bento Charts Grid -->
+      <div class="overview-bento-grid">
+        
+        <!-- Main Bubble Chart -->
+        <article class="bento-card main-showcase-card">
+          <div class="card-header-bar">
+            <div>
+              <h2 class="card-heading">Cost vs. Score</h2>
+              <p class="card-subheading">Pass score against inference cost. Bubble size indicates speed (larger is faster).</p>
+            </div>
+            <div class="filter-dropdown-pill">
+              <select id="model-scope-select" onchange="handleScopeChange(this.value)">
+                <option value="all">All 18 Models</option>
+                <option value="highScore">Score &ge; 90%</option>
+                <option value="budget">Cost &le; $0.10</option>
+                <option value="fast">Time &le; 5m</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="showcase-chart-wrap">
+            <canvas id="chart-bubble"></canvas>
+          </div>
+        </article>
+
+        <!-- Right Side Stats Card -->
+        <div class="side-bento-column">
+          <article class="bento-card">
+            <div class="card-header-bar">
+              <h3 class="card-heading">Score Breakdown</h3>
+            </div>
+
+            <div class="striped-metrics-list">
+              <div class="striped-metric-item">
+                <div class="striped-label-row">
+                  <span>95% – 100% Score</span>
+                  <span class="striped-val">5 Models</span>
+                </div>
+                <div class="striped-bar-track bar-emerald"></div>
+              </div>
+
+              <div class="striped-metric-item">
+                <div class="striped-label-row">
+                  <span>90% – 95% Score</span>
+                  <span class="striped-val">3 Models</span>
+                </div>
+                <div class="striped-bar-track bar-blue"></div>
+              </div>
+
+              <div class="striped-metric-item">
+                <div class="striped-label-row">
+                  <span>Below 90% Score</span>
+                  <span class="striped-val">10 Models</span>
+                </div>
+                <div class="striped-bar-track bar-pink"></div>
+              </div>
+            </div>
+
+            <div class="takeaway-box">
+              <strong>Key takeaway:</strong> <code>mimo-v2.5-pro</code> achieved #3 overall (96.9%) in 02:04 for only $0.0136.
+            </div>
+          </article>
+        </div>
+
+      </div>
+
+      <!-- Lower 3 Charts -->
+      <div class="overview-lower-grid">
+        
+        <article class="bento-card lower-chart-card">
+          <div class="card-header-bar">
+            <div>
+              <h3 class="card-heading">Score (%)</h3>
+              <p class="card-subheading">Pass rate across all 21 tasks</p>
+            </div>
+          </div>
+          <div class="lower-chart-wrap">
+            <canvas id="chart-score"></canvas>
+          </div>
+        </article>
+
+        <article class="bento-card lower-chart-card">
+          <div class="card-header-bar">
+            <div>
+              <h3 class="card-heading">Time Taken (mm:ss)</h3>
+              <p class="card-subheading">Total run time (faster is better)</p>
+            </div>
+          </div>
+          <div class="lower-chart-wrap">
+            <canvas id="chart-time"></canvas>
+          </div>
+        </article>
+
+        <article class="bento-card lower-chart-card">
+          <div class="card-header-bar">
+            <div>
+              <h3 class="card-heading">Score per $1 Spent</h3>
+              <p class="card-subheading">Accuracy points per dollar (log scale)</p>
+            </div>
+          </div>
+          <div class="lower-chart-wrap">
+            <canvas id="chart-roi"></canvas>
+          </div>
+        </article>
+
+      </div>
+
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- VIEW 2: LEADERBOARD TABLE -->
+    <!-- ========================================================================= -->
+    <section id="view-leaderboard" class="view-panel" role="tabpanel">
+      
+      <div class="section-top-toolbar">
+        <div>
+          <h2 class="subview-title">Leaderboard</h2>
+          <p class="subview-subtitle">Click any model to view details.</p>
+        </div>
+        
+        <div class="search-input-pill">
+          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <input type="text" id="leaderboard-search" placeholder="Search models..." oninput="handleTableSearch(this.value)" />
+        </div>
+      </div>
+
+      <article class="bento-card table-bento-card">
+        <div class="table-scroll-container">
+          <table class="fintech-table" id="models-table">
+            <thead>
+              <tr>
+                <th onclick="sortTable('rank')" class="sortable-th">Rank <span class="sort-icon" id="sort-rank"></span></th>
+                <th onclick="sortTable('name')" class="sortable-th">Model <span class="sort-icon" id="sort-name"></span></th>
+                <th onclick="sortTable('score')" class="sortable-th">Score (%) <span class="sort-icon" id="sort-score"></span></th>
+                <th onclick="sortTable('cost')" class="sortable-th">Cost (21 tasks) <span class="sort-icon" id="sort-cost"></span></th>
+                <th onclick="sortTable('time')" class="sortable-th">Time <span class="sort-icon" id="sort-time"></span></th>
+                <th onclick="sortTable('roi')" class="sortable-th">Score / $ <span class="sort-icon" id="sort-roi"></span></th>
+                <th style="text-align: right;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="table-body">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- VIEW 3: HEAD-TO-HEAD COMPARATOR -->
+    <!-- ========================================================================= -->
+    <section id="view-compare" class="view-panel" role="tabpanel">
+      
+      <div class="section-top-toolbar">
+        <div>
+          <h2 class="subview-title">Compare Models</h2>
+          <p class="subview-subtitle">Side-by-side comparison between any two models.</p>
+        </div>
+      </div>
+
+      <div class="comparator-selector-bar">
+        <div class="selector-card">
+          <span class="selector-label">Model A</span>
+          <select id="select-model-a" class="minimal-select" onchange="updateComparison()"></select>
+        </div>
+        <div class="vs-circle-divider">VS</div>
+        <div class="selector-card">
+          <span class="selector-label">Model B</span>
+          <select id="select-model-b" class="minimal-select" onchange="updateComparison()"></select>
+        </div>
+      </div>
+
+      <div class="comparator-content-grid">
+        <article class="bento-card">
+          <h3 class="card-heading">Metric Differences</h3>
+          <div class="diff-list-container" id="diff-metrics-container">
+            <!-- Dynamically populated -->
+          </div>
+        </article>
+
+        <article class="bento-card">
+          <h3 class="card-heading">Radar Profile</h3>
+          <div class="radar-chart-container">
+            <canvas id="chart-radar"></canvas>
+          </div>
+        </article>
+      </div>
+
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- VIEW 4: COST CALCULATOR -->
+    <!-- ========================================================================= -->
+    <section id="view-calculator" class="view-panel" role="tabpanel">
+      
+      <div class="section-top-toolbar">
+        <div>
+          <h2 class="subview-title">Cost Calculator</h2>
+          <p class="subview-subtitle">Estimate your monthly spend and time based on task volume.</p>
+        </div>
+      </div>
+
+      <div class="calculator-layout-grid">
+        <article class="bento-card calc-controls-card">
+          <h3 class="card-heading">Monthly Task Volume</h3>
+          
+          <div class="slider-wrapper">
+            <div class="slider-meta">
+              <span class="slider-title">Tasks / Month</span>
+              <span class="slider-number" id="tasks-display">2,100 tasks</span>
+            </div>
+            <input type="range" id="tasks-slider" min="210" max="210000" step="210" value="2100" oninput="updateEstimates(this.value)" />
+            <div class="slider-scale-labels">
+              <span>210</span>
+              <span>21k</span>
+              <span>100k</span>
+              <span>210k</span>
+            </div>
+          </div>
+
+          <div class="quick-presets-strip">
+            <span class="preset-title">Presets:</span>
+            <button class="preset-pill" onclick="setVolumePreset(210)">210</button>
+            <button class="preset-pill active" onclick="setVolumePreset(2100)">2.1k</button>
+            <button class="preset-pill" onclick="setVolumePreset(21000)">21k</button>
+            <button class="preset-pill" onclick="setVolumePreset(105000)">105k</button>
+          </div>
+        </article>
+
+        <article class="bento-card calc-results-card">
+          <h3 class="card-heading">Estimated Monthly Cost & Time</h3>
+          <div class="estimate-results-list" id="cost-estimate-container">
+            <!-- Dynamically populated -->
+          </div>
+        </article>
+      </div>
+
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- VIEW 5: SUGGESTIONS -->
+    <!-- ========================================================================= -->
+    <section id="view-suggestions" class="view-panel" role="tabpanel">
+      
+      <div class="section-top-toolbar">
+        <div>
+          <h2 class="subview-title">Suggestions</h2>
+          <p class="subview-subtitle">Suggest models or tasks to test next. Submissions are sent directly to Discord.</p>
+        </div>
+      </div>
+
+      <div class="suggestions-forms-grid">
+        
+        <!-- Suggest Model -->
+        <article class="bento-card suggestion-form-card">
+          <div class="card-header-bar">
+            <h3 class="card-heading">Suggest a Model</h3>
+          </div>
+
+          <form id="suggest-model-form" onsubmit="handleModelSuggestion(event)">
+            <div class="form-group">
+              <label for="input-model-name">Model Name *</label>
+              <input type="text" id="input-model-name" placeholder="e.g. Claude 3.7 Sonnet" required />
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="input-model-provider">Provider</label>
+                <input type="text" id="input-model-provider" placeholder="e.g. Anthropic" />
+              </div>
+              <div class="form-group">
+                <label for="input-model-type">Type</label>
+                <select id="input-model-type" class="minimal-select">
+                  <option value="Commercial API">Commercial API</option>
+                  <option value="Open Weights">Open Weights</option>
+                  <option value="Local / Self-Hosted">Local / Self-Hosted</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="input-model-notes">Notes / Reason</label>
+              <textarea id="input-model-notes" rows="2" placeholder="Why test this model?"></textarea>
+            </div>
+
+            <button type="submit" class="btn-dark-pill" style="width: 100%; justify-content: center; padding: 8px 14px;">
+              Submit Model
+            </button>
+          </form>
+        </article>
+
+        <!-- Suggest Task -->
+        <article class="bento-card suggestion-form-card">
+          <div class="card-header-bar">
+            <h3 class="card-heading">Suggest a Task</h3>
+          </div>
+
+          <form id="suggest-task-form" onsubmit="handleTaskSuggestion(event)">
+            <div class="form-group">
+              <label for="input-task-title">Task Name *</label>
+              <input type="text" id="input-task-title" placeholder="e.g. Quadtree Collision" required />
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="input-task-domain">Category</label>
+                <select id="input-task-domain" class="minimal-select">
+                  <option value="Strict Typing">Strict Typing</option>
+                  <option value="Concurrency / Actors">Concurrency / Actors</option>
+                  <option value="Metatables">Metatables</option>
+                  <option value="Buffers / Memory">Buffers / Memory</option>
+                  <option value="Math & Physics">Math & Physics</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="input-task-diff">Difficulty</label>
+                <select id="input-task-diff" class="minimal-select">
+                  <option value="Medium">Medium</option>
+                  <option value="Hard">Hard</option>
+                  <option value="Expert">Expert</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="input-task-desc">Description</label>
+              <textarea id="input-task-desc" rows="2" placeholder="What should the task test?"></textarea>
+            </div>
+
+            <button type="submit" class="btn-dark-pill" style="width: 100%; justify-content: center; padding: 8px 14px;">
+              Submit Task
+            </button>
+          </form>
+        </article>
+
+      </div>
+
+      <!-- Upvote Lists -->
+      <div class="wishlist-two-column" style="margin-top: 18px;">
+        
+        <article class="bento-card">
+          <div class="card-header-bar">
+            <h4 class="card-heading">Requested Models</h4>
+            <span class="status-badge badge-blue" id="model-count-badge">4</span>
+          </div>
+          <div class="wishlist-items-list" id="models-wishlist-container">
+            <!-- Dynamically populated -->
+          </div>
+        </article>
+
+        <article class="bento-card">
+          <div class="card-header-bar">
+            <h4 class="card-heading">Proposed Tasks</h4>
+            <span class="status-badge badge-emerald" id="task-count-badge">4</span>
+          </div>
+          <div class="wishlist-items-list" id="tasks-wishlist-container">
+            <!-- Dynamically populated -->
+          </div>
+        </article>
+
+      </div>
+
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- VIEW 6: ABOUT / METHODOLOGY -->
+    <!-- ========================================================================= -->
+    <section id="view-about" class="view-panel" role="tabpanel">
+      
+      <div class="section-top-toolbar">
+        <div>
+          <h2 class="subview-title">About the Benchmark</h2>
+          <p class="subview-subtitle">How models were tested and evaluated.</p>
+        </div>
+      </div>
+
+      <div class="methodology-two-column">
+        <article class="bento-card">
+          <h3 class="card-heading">Overview & Disclaimer</h3>
+          <p class="method-desc">
+            Luau is a typed scripting language derived from Lua 5.1, widely used in game engines and simulation systems. Most LLMs struggle with Luau because of its strict type checker, custom metamethods, and memory buffer operations.
+          </p>
+          <div class="disclaimer-strip" style="margin: 8px 0 12px;">
+            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span><strong>Disclaimer:</strong> This is based on our own benchmark suite, which is continually improving and becoming more reliable with additional, more difficult, and real-world Luau tasks. Real-world usage and practical performance may differ depending on your codebase, prompt structure, and execution environment.</span>
+          </div>
+          <div class="method-feature-list">
+            <div class="method-feature-item">
+              <strong>Strict Typing:</strong> Luau type packs, singleton types, and non-nil narrowing.
+            </div>
+            <div class="method-feature-item">
+              <strong>Metatables:</strong> Metamethod protocols (<code>__iter</code>, <code>__len</code>, <code>__mode</code>).
+            </div>
+            <div class="method-feature-item">
+              <strong>Memory Buffers:</strong> SIMD vector operations and direct buffer manipulations.
+            </div>
+          </div>
+        </article>
+
+        <article class="bento-card">
+          <h3 class="card-heading">Test Setup</h3>
+          <p class="method-desc">
+            All models were evaluated using the same prompt template at temperature <code>0.0</code>:
+          </p>
+          <div class="specs-pill-grid">
+            <div class="spec-pill-box">
+              <span class="spec-label">Environment</span>
+              <span class="spec-value">Luau 0.6x Strict Mode</span>
+            </div>
+            <div class="spec-pill-box">
+              <span class="spec-label">Suite Size</span>
+              <span class="spec-value">21 Standardized Tasks</span>
+            </div>
+            <div class="spec-pill-box">
+              <span class="spec-label">Grading</span>
+              <span class="spec-value">Type Check + Unit Tests</span>
+            </div>
+            <div class="spec-pill-box">
+              <span class="spec-label">Metrics</span>
+              <span class="spec-value">Cost ($), Score (%), Time (s)</span>
+            </div>
+          </div>
+        </article>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Clean Footer -->
+  <footer class="app-footer">
+    <div class="footer-wrap">
+      <div class="footer-left">
+        <span>&copy; 2026 <strong>Kodexa Benchmarks</strong> &bull; 18 Models Tested</span>
+      </div>
+      <div class="footer-right">
+        <span>Luau 0.6x Strict Mode &bull; Results may differ in real-world environments</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Model Diagnostics Dialog -->
+  <dialog id="model-modal" class="minimal-modal">
+    <div class="modal-card">
+      <div class="modal-top">
+        <div>
+          <h2 id="modal-model-name" class="modal-model-title">Cursor Grok 4.6</h2>
+        </div>
+        <button class="modal-close-btn" onclick="closeModal()" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="modal-metrics-quad">
+        <div class="metric-quad-box">
+          <span class="quad-label">Score</span>
+          <span class="quad-val text-emerald" id="modal-model-score">99.10%</span>
+        </div>
+        <div class="metric-quad-box">
+          <span class="quad-label">Cost (21 tasks)</span>
+          <span class="quad-val" id="modal-model-cost">$0.27</span>
+        </div>
+        <div class="metric-quad-box">
+          <span class="quad-label">Time</span>
+          <span class="quad-val" id="modal-model-time">03:11</span>
+        </div>
+        <div class="metric-quad-box">
+          <span class="quad-label">Score / $</span>
+          <span class="quad-val" id="modal-model-roi">367</span>
+        </div>
+      </div>
+
+      <div class="modal-section-block">
+        <h4 class="modal-section-title">Summary</h4>
+        <p id="modal-model-summary" class="modal-summary-copy"></p>
+      </div>
+
+      <div class="modal-actions-bar">
+        <button class="btn-dark-pill" onclick="compareWithThisModel()">Compare</button>
+        <button class="btn-subtle-pill" onclick="closeModal()">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Toast -->
+  <div id="toast" class="toast-notification">Notification</div>
+
+  <script src="app.js"></script>
+</body>
+</html>
